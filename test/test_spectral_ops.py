@@ -12,7 +12,7 @@ import inspect
 
 from torch.testing._internal.common_utils import \
     (TestCase, run_tests, TEST_NUMPY, TEST_LIBROSA, requires_mkl, first_sample, TEST_WITH_ROCM,
-     make_tensor, skipIfTorchDynamo)
+     make_tensor, parametrize, skipIfTorchDynamo)
 from torch.testing._internal.common_device_type import \
     (instantiate_device_type_tests, ops, dtypes, dtypesIfCPU, onlyNativeDeviceTypes,
      skipCPUIfNoFFT, deviceCountAtLeast, onlyCUDA, onlyOn, OpDTypes, toleranceOverride, tol,
@@ -1281,6 +1281,18 @@ class TestFFT(TestCase):
         for align_to_window in [True, False]:
             with self.assertRaisesRegex(RuntimeError, 'stft align_to_window should only be set when center = false'):
                 y = x.stft(10, center=True, return_complex=True, align_to_window=align_to_window)
+
+    @onlyNativeDeviceTypes
+    @skipCPUIfNoFFT
+    @parametrize("stft", [torch.stft, torch._refs.stft])
+    def test_stft_align_to_window_odd_padding(self, device, stft):
+        x = torch.arange(16, device=device, dtype=torch.float)
+        window = torch.hann_window(6, device=device)
+        actual = stft(x, n_fft=9, hop_length=5, win_length=6, window=window,
+                      center=False, return_complex=True, align_to_window=True)
+        frames = x.unfold(0, 6, 5) * window
+        expected = torch.fft.rfft(torch.nn.functional.pad(frames, (1, 2))).T
+        self.assertEqual(actual, expected)
 
     # stft and istft are currently warning if a window is not provided
     @onlyNativeDeviceTypes

@@ -955,9 +955,8 @@ Tensor stft(const Tensor& self, const int64_t n_fft, const std::optional<int64_t
   }
   #undef REPR
   auto window_ = window;
+  const auto left = (n_fft - win_length) / 2;
   if (win_length < n_fft) {
-    // pad center
-    auto left = (n_fft - win_length) / 2;
     if (window.defined()) {
       window_ = at::zeros({n_fft}, window.options());
       window_.narrow(0, left, win_length).copy_(window);
@@ -972,8 +971,7 @@ Tensor stft(const Tensor& self, const int64_t n_fft, const std::optional<int64_t
   if (!center && align_to_window) {
     // Calculate n_frames based on window length, since we are aligning start of window with t = 0.
     n_frames = 1 + (len - win_length) / hop_length;
-    // Window-based padding.
-    input = at::pad(input, {(n_fft - win_length) / 2, (n_fft - win_length) / 2}, mode);
+    input = at::pad(input, {left, n_fft - win_length - left}, mode);
   } else {
     n_frames = 1 + (len - n_fft) / hop_length;
   }

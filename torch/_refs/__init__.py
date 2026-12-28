@@ -3949,15 +3949,15 @@ def stft(
         ),
     )
 
+    left = (n_fft - win_length_) // 2
+    padding = [left, n_fft - win_length_ - left]
     if win_length_ < n_fft:
         if window is None:
             window = torch.ones(win_length_, dtype=input.dtype, device=input.device)
-        left = (n_fft - win_length_) // 2
-        window = aten.constant_pad_nd(window, [left, n_fft - win_length_ - left])
+        window = aten.constant_pad_nd(window, padding)
 
     if not center and align_to_window:
-        input_pad_amount = (n_fft - win_length_) // 2
-        input = aten.pad(input, [input_pad_amount, input_pad_amount], pad_mode)
+        input = aten.pad(input, padding, pad_mode)
 
     input = input.unfold(dimension=-1, size=n_fft, step=hop_length_)
 
